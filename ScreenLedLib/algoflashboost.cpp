@@ -6,14 +6,26 @@
 AlgoFlashBoost::AlgoFlashBoost() 
 {
 	m_prevRgbVals.resize(NUM_LED_SEGMENTS);
-	m_framesSinceFlash.assign(NUM_LED_SEGMENTS, 0);
+	m_framesSinceFlash.assign(NUM_LED_SEGMENTS, 255); // 255 is large enough to not flash on first frame no matter what
 };
 
 void AlgoFlashBoost::analyzeColors(std::vector<rgbValue>& result, const ScreenCapConfig& conf, const RawPixelBuffer& pixelData)
 {
     result.clear();
     result.assign(NUM_LED_SEGMENTS, rgbValue{});
-    auto rawMedians = getRawMedian(pixelData, conf);
+
+    std::vector<rgbValue> rawMedians;
+    switch(conf.c_algoFlashBoostConfig.c_colorMethod){
+    case ColorMethod::Median:
+        rawMedians = getRawMedian(pixelData, conf);
+        break;
+    case ColorMethod::Dominant:
+        rawMedians = getRawDominant(pixelData, conf);
+        break;
+    default:
+        LIB_ERROR() << "Unexpected ColorMethod in config. Cannot analyze";
+        return;
+    }
 
     if (rawMedians.size() != m_prevRgbVals.size())
     {
@@ -125,6 +137,98 @@ std::vector<rgbValue> AlgoFlashBoost::getRawMedian(const RawPixelBuffer& pixelDa
         res[i].r = medianOf(reds[i]);
         res[i].g = medianOf(greens[i]);
         res[i].b = medianOf(blues[i]);
+    }
+
+    return res;
+}
+
+std::vector<rgbValue> AlgoFlashBoost::getRawDominant(
+    const RawPixelBuffer& pixelData,
+    const ScreenCapConfig& conf)
+{
+    std::vector<rgbValue> res(NUM_LED_SEGMENTS, rgbValue{});
+
+    if (pixelData.width <= 0 || pixelData.height <= 0)
+        return res;
+
+    // 8 levels per channel = 512 color buckets per segment.
+    // Each bucket spans 32 values per channel.
+    constexpr int channelBits = 3;
+    constexpr int shift = 8 - channelBits;
+    constexpr int bucketCount = 1 << (3 * channelBits);
+
+    struct Bucket {
+        std::uint64_t count = 0;
+        std::uint64_t sumR = 0;
+        std::uint64_t sumG = 0;
+        std::uint64_t sumB = 0;
+    };
+
+    std::vector<std::array<Bucket, bucketCount>> histograms(
+        NUM_LED_SEGMENTS);
+
+    int starty = 0;
+    int endy = pixelData.height;
+
+    switch (conf.c_analyzerScreenArea) {
+    case activeScreenArea::FULL:
+        break;
+
+    case activeScreenArea::CENTER_THIRD:
+        starty = pixelData.height / 3;
+        endy = starty * 2;
+        break;
+
+    case activeScreenArea::AUTO:
+        // TODO: automatic area detection.
+        break;
+    }
+
+    // Keep your existing segment boundaries, guarding against division by zero.
+    const int xPerSegment =
+        std::max(1, pixelData.width / NUM_LED_SEGMENTS);
+
+    for (int y = starty; y < endy; y += 10) {
+        for (int x = 0; x < pixelData.width; x += 4) {
+            const int segment =
+                std::min(x / xPerSegment, NUM_LED_SEGMENTS - 1);
+
+            int r, g, b;
+            pixelData.getPixel(x, y, r, g, b);
+
+            // Assumes getPixel() returns channels in [0, 255].
+            const int index =
+                ((r >> shift) << (2 * channelBits)) |
+                ((g >> shift) << channelBits) |
+                (b >> shift);
+
+            auto& bucket = histograms[segment][index];
+            ++bucket.count;
+            bucket.sumR += r;
+            bucket.sumG += g;
+            bucket.sumB += b;
+        }
+    }
+
+    for (int i = 0; i < NUM_LED_SEGMENTS; ++i) {
+        const auto& histogram = histograms[i];
+
+        const auto winner = std::max_element(
+            histogram.begin(), histogram.end(),
+            [](const Bucket& a, const Bucket& b) {
+                return a.count < b.count;
+            });
+
+        if (winner->count == 0)
+            continue;
+
+        // Rounded average of the original colors in the winning bucket.
+        res[i].r = static_cast<int>(
+            (winner->sumR + winner->count / 2) / winner->count);
+        res[i].g = static_cast<int>(
+            (winner->sumG + winner->count / 2) / winner->count);
+        res[i].b = static_cast<int>(
+            (winner->sumB + winner->count / 2) / winner->count);
     }
 
     return res;

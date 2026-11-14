@@ -14,7 +14,7 @@ ScreenLedConfigurator::ScreenLedConfigurator() {
 
 
 bool ScreenLedConfigurator::loadConfigs() {
-    std::cout << "screenCaptureWorkerBase::loadConfigs() using " << m_configPath << std::endl;
+    LIB_INFO() << "screenCaptureWorkerBase::loadConfigs() using " << m_configPath;
 
     auto confFile = std::ifstream(m_configPath);
     if (confFile.fail()) {
@@ -147,6 +147,7 @@ void ScreenLedConfigurator::updateCurrentConfig(ScreenCapConfig newConf, bool sa
     // algo confs
     jconf[m_conf.c_algoFlashBoostConfig.jsonConfKey]["flashTreshold"] = m_conf.c_algoFlashBoostConfig.c_flashTreshold;
     jconf[m_conf.c_algoFlashBoostConfig.jsonConfKey]["dimmingSpeed"] = m_conf.c_algoFlashBoostConfig.c_dimmingSpeed;
+    jconf[m_conf.c_algoFlashBoostConfig.jsonConfKey]["colorMethod"] = m_conf.c_algoFlashBoostConfig.c_colorMethod;
 
     // config server config
     jconf["configServerConf"]["enabled"] = m_conf.c_configServerConf.enabled;

@@ -25,6 +25,8 @@
 #include <QCheckBox>
 #include <QLineEdit>
 #include <QString>
+#include <QComboBox>
+#include <cstddef>
 
 // ---------------------------------------------------------------------------
 // addFieldRow: creates the correct widget for one field and binds it.
@@ -80,6 +82,44 @@ void addFieldRow(QFormLayout* layout, Struct& config, const FieldInfo<Struct, Me
     else {
         static_assert(sizeof(Member) == 0, "addFieldRow: unsupported member type - add a branch for it");
     }
+}
+
+template <typename Struct, typename Member>
+void addFieldRow(
+    QFormLayout* layout,
+    Struct& config,
+    const DropdownFieldInfo<Struct, Member>& info)
+{
+    auto* combo = new QComboBox;
+    int selectedIndex = -1;
+
+    for (const auto& option : info.options) {
+        const int index = combo->count();
+        combo->addItem(QString::fromUtf8(option.label));
+
+        if (option.value == config.*(info.ptr))
+            selectedIndex = index;
+    }
+
+    // If the current value isn't listed, show no selection.
+    // Initialize before connecting to avoid changing config during setup.
+    combo->setCurrentIndex(selectedIndex);
+    combo->setEnabled(!info.options.empty());
+
+    QObject::connect(
+        combo,
+        qOverload<int>(&QComboBox::currentIndexChanged),
+        combo,
+        [&config, ptr = info.ptr, options = info.options](int index) {
+            if (index < 0 ||
+                static_cast<std::size_t>(index) >= options.size()) {
+                return;
+            }
+
+            config.*ptr = options[index].value;
+        });
+
+    layout->addRow(QString::fromUtf8(info.label), combo);
 }
 
 // ---------------------------------------------------------------------------

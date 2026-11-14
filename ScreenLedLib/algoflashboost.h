@@ -16,6 +16,7 @@ public:
 
 private:
     std::vector<rgbValue> getRawMedian(const RawPixelBuffer&, const ScreenCapConfig&);
+    std::vector<rgbValue> getRawDominant(const RawPixelBuffer&, const ScreenCapConfig&);
     int medianOf(std::vector<int>& arr);
     int getBrightness(const rgbValue&);
     rgbValue calcBrightnessForSegment(const rgbValue&, const int timeSinceFlash, const ScreenCapConfig&);

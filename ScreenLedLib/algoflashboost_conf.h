@@ -7,9 +7,15 @@
 
 using json = nlohmann::json;
 
+enum class ColorMethod {
+    Median,
+    Dominant
+};
+
 struct AlgoFlashBoost_Config {
     int c_flashTreshold = 70;
     int c_dimmingSpeed  = 10;
+    ColorMethod c_colorMethod = ColorMethod::Median;
 
     static auto fields();
     auto toJson();
@@ -20,7 +26,12 @@ struct AlgoFlashBoost_Config {
 inline auto AlgoFlashBoost_Config::fields() {
     return std::make_tuple(
         FIELD_RANGE(AlgoFlashBoost_Config, c_flashTreshold, "Flash Threshold", 0, 255, 1),
-        FIELD_RANGE(AlgoFlashBoost_Config, c_dimmingSpeed,  "Dimming Speed",   0, 100, 1)
+        FIELD_RANGE(AlgoFlashBoost_Config, c_dimmingSpeed,  "Dimming Speed",   0, 100, 1),
+        FIELD_DROPDOWN(
+            AlgoFlashBoost_Config, c_colorMethod,
+            "Color Method",
+            {"Median",   ColorMethod::Median},
+            {"Dominant", ColorMethod::Dominant})
     );
 }
 
@@ -41,7 +52,9 @@ inline auto AlgoFlashBoost_Config::toJson()
         {"min", 0},
         {"max", 100}
     };
-    json j = {flashTreshold, dimmingSpeed};
+    json colorMode = { }; // TODO. Dropdown value needs changes in the config html as well
+
+    json j = {flashTreshold, dimmingSpeed, colorMode};
     return j;
 }
 
@@ -66,6 +79,10 @@ inline bool AlgoFlashBoost_Config::fromJson(const json& j)
             {
                 c_dimmingSpeed = value;
             }
+        }
+        else if (key == "colorMethod")
+        {
+            c_colorMethod = value;
         }
     }
     return true;

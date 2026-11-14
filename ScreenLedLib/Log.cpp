@@ -11,6 +11,10 @@
 #include <cstdio>
 #include <cstdlib>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 Q_LOGGING_CATEGORY(guiLog, "screenled.gui")
 Q_LOGGING_CATEGORY(libLog, "screenled.lib")
 
@@ -80,6 +84,11 @@ namespace
         std::fwrite(line.constData(), 1,
                     static_cast<size_t>(line.size()), stdout);
         std::fflush(stdout);
+
+#ifdef Q_OS_WIN
+        const std::wstring text = QString::fromUtf8(line).toStdWString(); // to get console output into application output on windows qt creator
+        ::OutputDebugStringW(text.c_str());
+#endif
     }
 
     bool openLogFile()
