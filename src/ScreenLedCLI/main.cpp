@@ -22,6 +22,7 @@ int main()
 	auto conf = create_test_config();
 
 	auto sl_lib = ScreenLedLib(conf);
+	sl_lib.setSource(SendSource::AUDIO);
 
 	std::cout << "Starting ScreenLedLib from main app" << std::endl;
 	sl_lib.start();

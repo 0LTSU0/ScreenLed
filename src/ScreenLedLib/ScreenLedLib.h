@@ -19,6 +19,7 @@
 #include "Commons.h"
 #include "Mailbox.h"
 #include "Analyzer.h"
+#include "audio/AudioWorker.h"
 
 class ScreenLedLib : public QObject
 {
@@ -28,7 +29,8 @@ public:
 		: m_conf(conf)
 		, m_screenCapWorker(m_conf, &m_screenshotMailbox)
 		, m_AnalyzerWorker(m_conf, &m_screenshotMailbox, &m_rgbDataMailbox)
-		, m_Sender(m_conf, &m_rgbDataMailbox) { };
+		, m_Sender(m_conf, &m_rgbDataMailbox, &m_AudioRgbDataMailbox)
+		, m_audioWorker(&m_AudioRgbDataMailbox) { };
 
 	void updateConfig(ScreenCapConfig conf);
 
@@ -38,10 +40,12 @@ public:
 	double getScreenCapFPS();
 	double getAnalyzerAnalyzingTime();
 	std::chrono::milliseconds getAvgSSToSentDelay();
+	void setSource(SendSource source);
 
 	//vars
 	LatestOnlyMailbox<RawPixelBuffer> m_screenshotMailbox;
 	LatestOnlyMailbox<rgbAnalysisResult> m_rgbDataMailbox;
+	LatestOnlyMailbox<rgbAnalysisResult> m_AudioRgbDataMailbox;
     std::atomic<bool> m_screenLedLibIsRunning = false;
 
 private:
@@ -51,4 +55,6 @@ private:
 	ScreenCaptureWorker m_screenCapWorker;
 	Analyzer m_AnalyzerWorker;
 	Sender m_Sender;
+
+	AudioWorker m_audioWorker;
 };

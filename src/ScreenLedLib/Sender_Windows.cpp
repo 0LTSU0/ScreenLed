@@ -19,7 +19,19 @@ void Sender::run()
 	
 	while (m_running)
 	{
-		auto rgbData = m_rgbDataMailbox->get();
+        rgbAnalysisResult rgbData;
+        switch (m_sendingSource)
+        {
+        case SendSource::VIDEO:
+            rgbData = m_rgbDataMailbox->get();
+            break;
+        case SendSource::AUDIO:
+            rgbData = m_AudioRgbDataMailbox->get();
+            break;
+        default:
+            break;
+        }
+        
         sendRgbData(rgbData);
 	}
 }
@@ -114,4 +126,9 @@ std::chrono::milliseconds Sender::getSSToSentDelay()
         total += value;
     }
     return total / m_ss_to_send_times.size();
+}
+
+void Sender::setSendSource(SendSource src)
+{
+    m_sendingSource = src;
 }

@@ -181,7 +181,7 @@ background-color: rgb(18, 76, 120);</string>
      <x>0</x>
      <y>0</y>
      <width>800</width>
-     <height>21</height>
+     <height>33</height>
     </rect>
    </property>
    <widget class="QMenu" name="menuSettings">

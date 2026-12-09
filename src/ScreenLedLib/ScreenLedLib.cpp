@@ -19,6 +19,7 @@ void ScreenLedLib::start()
 	m_screenCapWorker.start();
 	m_AnalyzerWorker.start();
 	m_Sender.start();
+	m_audioWorker.start();
     m_screenLedLibIsRunning = true;
 }
 
@@ -28,6 +29,7 @@ void ScreenLedLib::stop()
 	m_Sender.stop();
 	m_AnalyzerWorker.stop();
     m_screenCapWorker.stop();
+	m_audioWorker.stop();
     m_screenLedLibIsRunning = false;
 }
 
@@ -44,4 +46,8 @@ double ScreenLedLib::getAnalyzerAnalyzingTime()
 std::chrono::milliseconds ScreenLedLib::getAvgSSToSentDelay()
 {
 	return m_Sender.getSSToSentDelay();
+}
+
+void ScreenLedLib::setSource(SendSource source) {
+	m_Sender.setSendSource(source);
 }

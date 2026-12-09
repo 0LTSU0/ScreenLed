@@ -8,14 +8,14 @@ find_package(Git QUIET)
 if(GIT_FOUND)
     execute_process(
         COMMAND ${GIT_EXECUTABLE} rev-parse --short HEAD
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         OUTPUT_VARIABLE GIT_HASH
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
 
     execute_process(
         COMMAND ${GIT_EXECUTABLE} status --porcelain
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
         OUTPUT_VARIABLE GIT_STATUS
         OUTPUT_STRIP_TRAILING_WHITESPACE
     )
@@ -32,16 +32,16 @@ endif()
 
 # Generate headers
 set(APP_VERSION "${PROJECT_VERSION}-${GIT_HASH}${GIT_DIRTY}")
-set(CROW_HTML_PATH "${CMAKE_SOURCE_DIR}/config_server/crow")
+set(CROW_HTML_PATH "${CMAKE_CURRENT_SOURCE_DIR}/config_server/crow")
 
 configure_file(
-    ${CMAKE_SOURCE_DIR}/version.h.in
+    ${CMAKE_CURRENT_SOURCE_DIR}/version.h.in
     ${CMAKE_BINARY_DIR}/generated/version.h
     @ONLY
 )
 
 configure_file(
-    ${CMAKE_SOURCE_DIR}/config_server/CrowFiles.h.in
+    ${CMAKE_CURRENT_SOURCE_DIR}/config_server/CrowFiles.h.in
     ${CMAKE_BINARY_DIR}/generated/CrowFiles.h
     @ONLY
 )
@@ -79,8 +79,8 @@ set(PROJECT_SOURCES
 )
 
 set(QR_CODE_SOURCES
-	${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/qr_code_gen/cpp/qrcodegen.hpp
-	${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty/qr_code_gen/cpp/qrcodegen.cpp
+	${CMAKE_SOURCE_DIR}/../ThirdParty/qr_code_gen/cpp/qrcodegen.hpp
+	${CMAKE_SOURCE_DIR}/../ThirdParty/qr_code_gen/cpp/qrcodegen.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
@@ -116,12 +116,12 @@ target_link_libraries(ScreenLedGUI PRIVATE Qt${QT_VERSION_MAJOR}::Network)
 # Add ScreenLed library and json header
 add_subdirectory(../ScreenLedLib ${CMAKE_CURRENT_BINARY_DIR}/lib)
 target_link_libraries(ScreenLedGUI PRIVATE ScreenLedLib)
-target_include_directories(ScreenLedGUI PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../ThirdParty)
+target_include_directories(ScreenLedGUI PRIVATE ${CMAKE_SOURCE_DIR}/../ThirdParty)
 target_include_directories(ScreenLedGUI PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../ScreenLedLib)
 target_include_directories(ScreenLedGUI PRIVATE ${CMAKE_BINARY_DIR}/generated)
 
 # Add libssh
-add_subdirectory(../ThirdParty/libssh2/ ${CMAKE_CURRENT_BINARY_DIR}/libssh2)
+add_subdirectory(${CMAKE_SOURCE_DIR}/../ThirdParty/libssh2/ ${CMAKE_CURRENT_BINARY_DIR}/libssh2)
 target_link_libraries(ScreenLedGUI PRIVATE libssh2_static)
 
 # Add crow
