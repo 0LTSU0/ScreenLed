@@ -1,15 +1,19 @@
 #pragma once
 
-#include <qthread.h>
-#include "AudioAnalyzer.h"
-#ifdef _WIN32
-#include "WindowsCapture.h"
-#else
-#include "LinuxCapture.h"
-#endif
 #include <atomic>
 #include <memory>
-#include "../Mailbox.h"
+
+#include <QThread>
+
+#include "audio_analyzer.h"
+#include "Mailbox.h"
+#include "Commons.h"
+
+#ifdef _WIN32
+#include "windows_capture.h"
+#else
+#include "linux_capture.h"
+#endif
 
 class AudioWorker : public QThread
 {
@@ -24,7 +28,12 @@ public:
 		, m_mailbox(mailbox)
 	{
 	}
-	~AudioWorker() { };
+	// A QThread that is destroyed while running aborts the process, so wait for it here.
+	~AudioWorker() override
+	{
+		stop();
+		wait();
+	}
 	void stop();
 
 protected:

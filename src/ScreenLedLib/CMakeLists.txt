@@ -29,26 +29,29 @@ set(ALGO_SOURCES
 	algoconfig_base.h
 )
 
-if (WIN32)
-set(OS_SPECIFIC_AUDIO
-	audio/WindowsCapture.cpp
-	audio/WindowsCapture.h
-)
-else()
-set(OS_SPECIFIC_AUDIO
-	audio/LinuxCapture.cpp
-	audio/LinuxCapture.h
-)
-endif()
+#if (WIN32)
+#set(OS_SPECIFIC_AUDIO
+#	audio/WindowsCapture.cpp
+#	audio/WindowsCapture.h
+#)
+#else()
+#set(OS_SPECIFIC_AUDIO
+#	audio/LinuxCapture.cpp
+#	audio/LinuxCapture.h
+#)
+#endif()
+#
+#set(AUDIO_SOURCES
+#	audio/AudioAnalyzer.cpp
+#	audio/AudioAnalyzer.h
+#	audio/AudioCapture.h
+#	audio/AudioWorker.h
+#	audio/AudioWorker.cpp
+#	audio/BeatWave.h
+#	${OS_SPECIFIC_AUDIO}
+#)
 
-set(AUDIO_SOURCES
-	audio/AudioAnalyzer.cpp
-	audio/AudioAnalyzer.h
-	audio/AudioCapture.h
-	audio/AudioWorker.h
-	audio/AudioWorker.cpp
-	${OS_SPECIFIC_AUDIO}
-)
+add_subdirectory(audio)
 
 add_library(ScreenLedLib STATIC
 	ScreenLedLib.h
@@ -61,7 +64,6 @@ add_library(ScreenLedLib STATIC
 	Log.h
 	${OS_SPECIFIC_SOURCES}
 	${ALGO_SOURCES}
-	${AUDIO_SOURCES}
 )
 
 target_compile_definitions(ScreenLedLib PRIVATE WIN32_LEAN_AND_MEAN)
@@ -87,3 +89,5 @@ endif()
 
 target_include_directories(ScreenLedLib PUBLIC ${CMAKE_SOURCE_DIR}/../ThirdParty)
 target_include_directories(ScreenLedLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_link_libraries(ScreenLedLib PUBLIC audio_worker)

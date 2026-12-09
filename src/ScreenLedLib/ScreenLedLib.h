@@ -19,7 +19,7 @@
 #include "Commons.h"
 #include "Mailbox.h"
 #include "Analyzer.h"
-#include "audio/AudioWorker.h"
+#include "audio/audio_worker.h"
 
 class ScreenLedLib : public QObject
 {
