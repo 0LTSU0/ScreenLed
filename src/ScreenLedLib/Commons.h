@@ -37,15 +37,24 @@ enum activeScreenArea {
     AUTO
 };
 
+enum class SendSource {
+	VIDEO,
+	AUDIO,
+    AUTO
+};
+
 struct rgbValue {
     int r = 0;
     int g = 0;
     int b = 0;
+
+    bool operator==(const rgbValue& other) const = default;
 };
 
 struct rgbAnalysisResult {
     std::vector<rgbValue> rgb_values;
     std::chrono::steady_clock::time_point source_ss_timestamp{};
+    std::chrono::steady_clock::time_point last_change_ts{};
 };
 
 struct clientInfo {

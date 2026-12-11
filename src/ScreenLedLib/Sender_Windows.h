@@ -21,11 +21,6 @@ struct sockclient {
 using Times = std::array<std::chrono::milliseconds, 5>;
 constexpr auto size = std::tuple_size_v<Times>;
 
-enum class SendSource {
-	VIDEO,
-	AUDIO
-};
-
 class Sender : public QThread
 {
 	Q_OBJECT

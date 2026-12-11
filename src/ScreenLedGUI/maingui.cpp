@@ -439,3 +439,18 @@ void MainGUI::stopRemoteConfigServer()
     m_configHttpServer->stop();
     delete m_configHttpServer;
 }
+
+void MainGUI::on_actionSourceAudio_triggered()
+{
+    m_screenLedLib.setSource(SendSource::AUDIO);
+}
+
+void MainGUI::on_actionSourceVideo_triggered()
+{
+    m_screenLedLib.setSource(SendSource::VIDEO);
+}
+
+void MainGUI::on_actionSourceAuto_triggered()
+{
+    m_screenLedLib.setSource(SendSource::AUTO);
+}

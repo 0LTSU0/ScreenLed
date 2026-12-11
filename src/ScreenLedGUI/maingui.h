@@ -48,6 +48,12 @@ private slots:
 
     void on_actionRemote_config_triggered();
 
+    void on_actionSourceAudio_triggered();
+
+    void on_actionSourceVideo_triggered();
+
+    void on_actionSourceAuto_triggered();
+
 private:
     Ui::MainGUI *ui;
 

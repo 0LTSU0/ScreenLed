@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 
 namespace {
 
@@ -239,6 +240,31 @@ rgbValue AudioAnalyzer::colorFor(int bandIndex, double level) const
     return out;
 }
 
+rgbValue AudioAnalyzer::colorFor(int bandIndex, double level, rgbValue segmentColor) const
+{
+    // Audio-dependent brightness.
+    const double value =
+        std::pow(level, m_cfg.outputGamma) * m_cfg.maxBrightness;
+
+    // Peak desaturation.
+    const double sat =
+        1.0 - m_cfg.peakDesaturation * smoothstep(0.75, 1.0, level);
+
+    // Desaturate toward white.
+    const double peak = std::max({segmentColor.r, segmentColor.g, segmentColor.b});
+
+    const double r = (peak + (segmentColor.r - peak) * sat) / 255.0 * value;
+    const double g = (peak + (segmentColor.g - peak) * sat) / 255.0 * value;
+    const double b = (peak + (segmentColor.b - peak) * sat) / 255.0 * value;
+
+    rgbValue out;
+    out.r = toByte(r);
+    out.g = toByte(g);
+    out.b = toByte(b);
+
+    return out;
+}
+
 void AudioAnalyzer::computeFrame(rgbAnalysisResult& out)
 {
     // If we fell behind, skip ahead rather than replaying old audio, but keep the
@@ -279,11 +305,46 @@ void AudioAnalyzer::computeFrame(rgbAnalysisResult& out)
     // Bands -> segments.
     const int S = m_cfg.segments;
     out.rgb_values.resize(S);
+    std::lock_guard lock(m_colorLock);
     for (int i = 0; i < S; ++i) {
         const int band = m_cfg.mirror
                              ? static_cast<int>(std::floor(std::fabs(i - (S - 1) / 2.0)))
                              : i;
-        out.rgb_values[i] = colorFor(band, m_env[band]);
+        
+        if (m_cfg.useHueGradient || m_colorPalette.empty() || m_colorPalette.size() != S)
+        {
+            if (!m_cfg.useHueGradient)
+            {
+                std::cerr << "useHueGradient is true but m_colorPalette does not have expected content. Is empty: " << m_colorPalette.empty() << ". Falling back to gradient" << std::endl;
+            }
+            out.rgb_values[i] = colorFor(band, m_env[band]);
+        } else {
+            out.rgb_values[i] = colorFor(band, m_env[band], m_colorPalette.at(i));
+        }
+        
     }
     out.source_ss_timestamp = std::chrono::steady_clock::now();
+}
+
+void AudioAnalyzer::updateColorPalette(rgbAnalysisResult screenCapAnalRes)
+{
+    std::cout << "got color palette update" << std::endl;
+    std::lock_guard lock(m_colorLock);
+    m_colorPalette.clear();
+    if (m_cfg.segments != screenCapAnalRes.rgb_values.size())
+    {
+        std::cerr << "audio analyzer config segments and screenCapAnalRes segments are different sizes. Cannot update color palette";
+        return;
+    }
+    for (const auto& color : screenCapAnalRes.rgb_values)
+    {
+        // boost colors to max brightness
+        auto maxChannel = std::max({color.r, color.g, color.b});
+        auto boost = 255-maxChannel;
+        rgbValue rgb;
+        rgb.r = color.r + boost;
+        rgb.g = color.g + boost;
+        rgb.b = color.b + boost;
+        m_colorPalette.push_back(rgb);
+    }
 }

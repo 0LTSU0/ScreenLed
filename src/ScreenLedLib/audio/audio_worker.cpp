@@ -49,3 +49,14 @@ void AudioWorker::run()
 
     m_isRunning = false;
 }
+
+void AudioWorker::setAnalyzerColorPlatte(rgbAnalysisResult res)
+{
+    auto now = std::chrono::steady_clock::now();
+    if (std::chrono::duration_cast<std::chrono::milliseconds>(
+        now - m_colorPaletteUpdateTime).count() > 1000)
+    {
+        m_audioAnalyzer.updateColorPalette(res);
+        m_colorPaletteUpdateTime = now;
+    }
+}

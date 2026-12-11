@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(audio_viz LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- Analysis only: FFT, bands, gain control, colors. No OS or Qt dependencies. ---

@@ -35,6 +35,7 @@ public:
 		wait();
 	}
 	void stop();
+	void setAnalyzerColorPlatte(rgbAnalysisResult);
 
 protected:
 	void run() override;
@@ -44,4 +45,5 @@ private:
 
 	AudioAnalyzer m_audioAnalyzer;
 	LatestOnlyMailbox<rgbAnalysisResult>* m_mailbox;
+	std::chrono::steady_clock::time_point m_colorPaletteUpdateTime = std::chrono::steady_clock::now();
 };

@@ -199,7 +199,16 @@ background-color: rgb(18, 76, 120);</string>
     </property>
     <addaction name="actionAbout"/>
    </widget>
+   <widget class="QMenu" name="menuSource">
+    <property name="title">
+     <string>Source</string>
+    </property>
+    <addaction name="actionSourceVideo"/>
+    <addaction name="actionSourceAudio"/>
+    <addaction name="actionSourceAuto"/>
+   </widget>
    <addaction name="menuSettings"/>
+   <addaction name="menuSource"/>
    <addaction name="menuHelp"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
@@ -226,6 +235,21 @@ background-color: rgb(18, 76, 120);</string>
   <action name="actionRemote_config">
    <property name="text">
     <string>Remote config</string>
+   </property>
+  </action>
+  <action name="actionSourceVideo">
+   <property name="text">
+    <string>Video</string>
+   </property>
+  </action>
+  <action name="actionSourceAudio">
+   <property name="text">
+    <string>Audio</string>
+   </property>
+  </action>
+  <action name="actionSourceAuto">
+   <property name="text">
+    <string>Auto</string>
    </property>
   </action>
  </widget>

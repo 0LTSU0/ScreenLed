@@ -1,4 +1,5 @@
 project(ScreenLedLib)
+set(CMAKE_CXX_STANDARD 23)
 
 # needed so that we can have the class as QObject for easy threading
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets)
@@ -28,28 +29,6 @@ set(ALGO_SOURCES
 	algoflashboost_conf.h
 	algoconfig_base.h
 )
-
-#if (WIN32)
-#set(OS_SPECIFIC_AUDIO
-#	audio/WindowsCapture.cpp
-#	audio/WindowsCapture.h
-#)
-#else()
-#set(OS_SPECIFIC_AUDIO
-#	audio/LinuxCapture.cpp
-#	audio/LinuxCapture.h
-#)
-#endif()
-#
-#set(AUDIO_SOURCES
-#	audio/AudioAnalyzer.cpp
-#	audio/AudioAnalyzer.h
-#	audio/AudioCapture.h
-#	audio/AudioWorker.h
-#	audio/AudioWorker.cpp
-#	audio/BeatWave.h
-#	${OS_SPECIFIC_AUDIO}
-#)
 
 add_subdirectory(audio)
 

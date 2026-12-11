@@ -1,6 +1,7 @@
 #include "Sender_Windows.h"
 #include <QDebug>
-#include <math.h>
+#include <chrono>
+#include "Log.h"
 
 void Sender::updateConfig(ScreenCapConfig conf)
 {
@@ -20,6 +21,8 @@ void Sender::run()
 	while (m_running)
 	{
         rgbAnalysisResult rgbData;
+        rgbAnalysisResult rgbDataVideo;
+        rgbAnalysisResult rgbDataAudio;
         switch (m_sendingSource)
         {
         case SendSource::VIDEO:
@@ -27,6 +30,17 @@ void Sender::run()
             break;
         case SendSource::AUDIO:
             rgbData = m_AudioRgbDataMailbox->get();
+            break;
+        case SendSource::AUTO: // THIS IS BROKEN. WINDOWS ONLY OUTPUTS A FRAME WHEN SCREEN HAS HAD UPDATE -> rgbDataVideo waits forever
+            rgbDataVideo = m_rgbDataMailbox->get(); 
+            rgbDataAudio = m_AudioRgbDataMailbox->get();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - rgbDataVideo.last_change_ts).count() > 5000)
+            {
+                LIB_DEBUG() << "Screen content not updated in last 5s, sending audio result instead";
+                rgbData = rgbDataAudio;
+            } else {
+                rgbData = rgbDataVideo;
+            }
             break;
         default:
             break;

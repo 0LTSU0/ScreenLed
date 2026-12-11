@@ -28,9 +28,11 @@ public:
 	ScreenLedLib(ScreenCapConfig conf)
 		: m_conf(conf)
 		, m_screenCapWorker(m_conf, &m_screenshotMailbox)
-		, m_AnalyzerWorker(m_conf, &m_screenshotMailbox, &m_rgbDataMailbox)
-		, m_Sender(m_conf, &m_rgbDataMailbox, &m_AudioRgbDataMailbox)
-		, m_audioWorker(&m_AudioRgbDataMailbox) { };
+		, m_audioWorker(&m_AudioRgbDataMailbox)
+		, m_AnalyzerWorker(m_conf, &m_screenshotMailbox, &m_rgbDataMailbox, [this](rgbAnalysisResult res) {
+            m_audioWorker.setAnalyzerColorPlatte(res);
+        })
+		, m_Sender(m_conf, &m_rgbDataMailbox, &m_AudioRgbDataMailbox) { };
 
 	void updateConfig(ScreenCapConfig conf);
 
@@ -41,6 +43,7 @@ public:
 	double getAnalyzerAnalyzingTime();
 	std::chrono::milliseconds getAvgSSToSentDelay();
 	void setSource(SendSource source);
+	void setUseAudioHueGradient(bool val);
 
 	//vars
 	LatestOnlyMailbox<RawPixelBuffer> m_screenshotMailbox;

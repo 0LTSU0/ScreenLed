@@ -15,6 +15,11 @@ void Analyzer::updateConfig(ScreenCapConfig conf)
 	m_config = conf;
 }
 
+bool wasChange(const rgbAnalysisResult& current, const rgbAnalysisResult& prev)
+{
+	return current.rgb_values != prev.rgb_values;
+}
+
 void Analyzer::run()
 {
 	m_running = true;
@@ -46,7 +51,16 @@ void Analyzer::run()
 			if (was_processed)
 			{
 				m_analysisResult.source_ss_timestamp = pixelbuffer.ss_timestamp;
+				if (wasChange(m_analysisResult, m_prevAnalysisResult))
+				{
+					m_analysisResult.last_change_ts = std::chrono::steady_clock::now();
+				}
 				m_rgbDataMailbox->put(m_analysisResult);
+				if (m_resultCallback != nullptr)
+				{
+					m_resultCallback(m_analysisResult);
+				}
+				m_prevAnalysisResult = m_analysisResult;
 			}
 		}
 		auto end_process_time = std::chrono::steady_clock::now();

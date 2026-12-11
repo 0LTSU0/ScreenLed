@@ -8,14 +8,16 @@
 #include <cstddef>
 #include <memory>
 #include <vector>
+#include <mutex>
 
-#include "fft.h"
+#include "fft.h" 
 
 // All the knobs that decide how the strip looks. Defaults are tuned for music.
 struct AnalyzerConfig {
     int    segments = 20;          // number of rgbValues per frame
     double fps = 60.0;             // analysis frames per second
-    bool   mirror = false;         // true: bass in the middle, treble at both ends
+    bool   mirror = true;         // true: bass in the middle, treble at both ends
+    bool   useHueGradient = false; // true: output colors are hue gradiant purple->red. false: use colors from display capture
 
     // Frequency mapping
     double minFreqHz = 35.0;
@@ -50,6 +52,7 @@ public:
     bool start();
     void stop();
     bool failed() const { return m_failed; }
+    void updateColorPalette(rgbAnalysisResult screenCapAnalRes);
 
     // Blocks up to `timeout` for the next frame (~60/s). Returns false on timeout/failure.
     bool nextFrame(rgbAnalysisResult& out, std::chrono::milliseconds timeout);
@@ -86,6 +89,8 @@ private:
     void updateSpectrum(Resolution& r);
     double integrate(const Resolution& r, double loBin, double hiBin) const;
     rgbValue colorFor(int bandIndex, double level) const;
+    rgbValue colorFor(int bandIndex, double level,  rgbValue segmentColor) const;
+    std::vector<rgbValue> m_colorPalette;
 
     std::unique_ptr<AudioCapture> m_capture;
     AnalyzerConfig m_cfg;
@@ -101,6 +106,7 @@ private:
     std::vector<float> m_ring;          // last max(window) samples, circular
     std::size_t m_ringPos = 0;
     std::vector<float> m_readBuf;
+    mutable std::mutex m_colorLock;
 
     std::vector<double> m_env;          // smoothed level per band
     std::vector<double> m_dbScratch;
