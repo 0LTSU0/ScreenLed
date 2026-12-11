@@ -70,6 +70,8 @@ private:
     void configUpdateFromRemote(); //callback for config_server
     void startRemoteConfigServer();
     void stopRemoteConfigServer();
+    void onSourceChanged(SendSource);
+    void setSourceSelection(SendSource);
 
     // vars
     QVector<QHBoxLayout*> m_receiverStatusRows;

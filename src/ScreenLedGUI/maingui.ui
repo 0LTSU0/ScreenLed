@@ -238,16 +238,25 @@ background-color: rgb(18, 76, 120);</string>
    </property>
   </action>
   <action name="actionSourceVideo">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
     <string>Video</string>
    </property>
   </action>
   <action name="actionSourceAudio">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
     <string>Audio</string>
    </property>
   </action>
   <action name="actionSourceAuto">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="text">
     <string>Auto</string>
    </property>

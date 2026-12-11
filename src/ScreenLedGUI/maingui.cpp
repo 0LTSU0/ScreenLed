@@ -25,6 +25,7 @@ MainGUI::MainGUI(QWidget *parent)
 
     populateAlgoSelect();
     populateReceiverStatusRows();
+    setSourceSelection(m_screenLedConfigurator.getCurrentConfig().c_senderSource);
 
     connect(m_uiUpdateTimer, &QTimer::timeout, this, &MainGUI::periodicUIUpdate);
     m_uiUpdateTimer->start(1000);
@@ -440,17 +441,50 @@ void MainGUI::stopRemoteConfigServer()
     delete m_configHttpServer;
 }
 
+void MainGUI::onSourceChanged(SendSource newSource)
+{
+    auto config = m_screenLedConfigurator.getCurrentConfig();
+    config.c_senderSource = newSource;
+    m_screenLedConfigurator.updateCurrentConfig(config, false);
+    setSourceSelection(newSource);
+}
+
 void MainGUI::on_actionSourceAudio_triggered()
 {
-    m_screenLedLib.setSource(SendSource::AUDIO);
+    onSourceChanged(SendSource::AUDIO);
 }
 
 void MainGUI::on_actionSourceVideo_triggered()
 {
-    m_screenLedLib.setSource(SendSource::VIDEO);
+    onSourceChanged(SendSource::VIDEO);
 }
 
 void MainGUI::on_actionSourceAuto_triggered()
 {
-    m_screenLedLib.setSource(SendSource::AUTO);
+    onSourceChanged(SendSource::AUTO);
+}
+
+void MainGUI::setSourceSelection(SendSource s)
+{
+    switch (s)
+    {
+    case SendSource::VIDEO:
+        ui->actionSourceVideo->setChecked(true);
+        ui->actionSourceAudio->setChecked(false);
+        ui->actionSourceAuto->setChecked(false);
+        break;
+    case SendSource::AUDIO:
+        ui->actionSourceAudio->setChecked(true);
+        ui->actionSourceVideo->setChecked(false);
+        ui->actionSourceAuto->setChecked(false);
+        break;
+    case SendSource::AUTO:
+        ui->actionSourceAuto->setChecked(true);
+        ui->actionSourceVideo->setChecked(false);
+        ui->actionSourceAudio->setChecked(false);
+        break;
+    default:
+        break;
+    }
+    m_screenLedLib.setSource(s);
 }

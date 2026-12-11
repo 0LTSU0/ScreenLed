@@ -18,11 +18,11 @@ public:
 
     // Blocks until an item is available or timeout expires.
     // Returns a default-constructed T on timeout.
-    T get(std::chrono::milliseconds timeout = std::chrono::milliseconds::max()) {
+    T get(std::chrono::milliseconds timeout = (std::chrono::milliseconds::max)()) {
         QMutexLocker lock(&m_mutex);
 
         if (!m_hasItem) {
-            if (timeout == std::chrono::milliseconds::max()) {
+            if (timeout == (std::chrono::milliseconds::max)()) {
                 while (!m_hasItem)
                     m_cond.wait(&m_mutex);
             }

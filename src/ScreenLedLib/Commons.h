@@ -103,6 +103,7 @@ struct ScreenCapConfig {
     std::string c_preferredLocalNetworkInterface = "";
     activeScreenArea c_analyzerScreenArea = activeScreenArea::FULL;
     int c_analyzerDownscaleFactor = 1;
+    SendSource c_senderSource = SendSource::VIDEO;
 
     ConfigServerConf c_configServerConf = ConfigServerConf();
 

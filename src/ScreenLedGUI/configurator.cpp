@@ -41,6 +41,7 @@ bool ScreenLedConfigurator::loadConfigs() {
     m_conf.c_preferredLocalNetworkInterface = conf.contains("preferredLocalNetworkInterface") ? conf["preferredLocalNetworkInterface"].get<std::string>() : "";
     m_conf.c_analyzerScreenArea = conf.contains("screenAnalysisArea") ? conf["screenAnalysisArea"].get<activeScreenArea>() : activeScreenArea::FULL;
     m_conf.c_analyzerDownscaleFactor = conf.contains("screenAnalysisDownscaleFactor") ? conf["screenAnalysisDownscaleFactor"].get<int>() : 1;
+    m_conf.c_senderSource = conf.contains("senderSource") ? conf["senderSource"].get<SendSource>() : SendSource::VIDEO;
 
     m_conf.c_clientInfos.clear();
     for (const auto& item : conf["clients"]) {
@@ -85,6 +86,7 @@ bool ScreenLedConfigurator::createConfigFile(){
     jconf["preferredLocalNetworkInterface"] = defaultConfig.c_preferredLocalNetworkInterface;
     jconf["screenAnalysisArea"] = defaultConfig.c_analyzerScreenArea;
     jconf["screenAnalysisDownscaleFactor"] = defaultConfig.c_analyzerDownscaleFactor;
+    jconf["senderSource"] = defaultConfig.c_senderSource;
 
     for (const auto& c : defaultConfig.c_clientInfos) {
         jconf["clients"].push_back({
@@ -135,6 +137,7 @@ void ScreenLedConfigurator::updateCurrentConfig(ScreenCapConfig newConf, bool sa
     jconf["preferredLocalNetworkInterface"] = m_conf.c_preferredLocalNetworkInterface;
     jconf["screenAnalysisArea"] = m_conf.c_analyzerScreenArea;
     jconf["screenAnalysisDownscaleFactor"] = m_conf.c_analyzerDownscaleFactor;
+    jconf["senderSource"] = m_conf.c_senderSource;
     for (const auto& c : m_conf.c_clientInfos) {
         jconf["clients"].push_back({
             {"addr", c.host},
