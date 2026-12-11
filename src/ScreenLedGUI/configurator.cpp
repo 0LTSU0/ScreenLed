@@ -14,7 +14,7 @@ ScreenLedConfigurator::ScreenLedConfigurator() {
 
 
 bool ScreenLedConfigurator::loadConfigs() {
-    LIB_INFO() << "screenCaptureWorkerBase::loadConfigs() using " << m_configPath;
+    LIB_INFO() << "screenCaptureWorkerBase::loadConfigs() using " << QString::fromStdString(m_configPath);
 
     auto confFile = std::ifstream(m_configPath);
     if (confFile.fail()) {

@@ -24,9 +24,10 @@ class Sender : public QThread
 {
 	Q_OBJECT
 public:
-	Sender(ScreenCapConfig conf, LatestOnlyMailbox<rgbAnalysisResult>* rgbDataMailbox)
+    Sender(ScreenCapConfig conf, LatestOnlyMailbox<rgbAnalysisResult>* rgbDataMailbox, LatestOnlyMailbox<rgbAnalysisResult>* AudioRgbDataMailbox)
 		: m_conf(conf)
-		, m_rgbDataMailbox(rgbDataMailbox) {
+        , m_rgbDataMailbox(rgbDataMailbox)
+        , m_AudioRgbDataMailbox(AudioRgbDataMailbox) {
 	};
 
 	~Sender()
@@ -35,6 +36,7 @@ public:
 	}
 
 	void updateConfig(ScreenCapConfig conf);
+    void setSendSource(SendSource);
 	void stop();
 	std::chrono::milliseconds getSSToSentDelay();
 
@@ -50,9 +52,11 @@ private:
 	ScreenCapConfig m_conf;
 	mutable std::mutex m_confMutex;
 	LatestOnlyMailbox<rgbAnalysisResult>* m_rgbDataMailbox;
+    LatestOnlyMailbox<rgbAnalysisResult>* m_AudioRgbDataMailbox;
 	std::atomic<bool> m_running{ false };
 	std::vector<sockclient> m_clientSocks;
 	bool m_socksOpen = false;
+    SendSource m_sendingSource = SendSource::VIDEO;
 	
 	// perf counter stuff
 	Times m_ss_to_send_times{};

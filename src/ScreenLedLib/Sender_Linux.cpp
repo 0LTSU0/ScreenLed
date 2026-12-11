@@ -18,7 +18,32 @@ void Sender::run()
 	
 	while (m_running)
 	{
-		auto rgbData = m_rgbDataMailbox->get();
+        rgbAnalysisResult rgbData;
+        rgbAnalysisResult rgbDataVideo;
+        rgbAnalysisResult rgbDataAudio;
+        switch (m_sendingSource)
+        {
+        case SendSource::VIDEO:
+            rgbData = m_rgbDataMailbox->get();
+            break;
+        case SendSource::AUDIO:
+            rgbData = m_AudioRgbDataMailbox->get();
+            break;
+        case SendSource::AUTO:
+            rgbDataVideo = m_rgbDataMailbox->get();
+            rgbDataAudio = m_AudioRgbDataMailbox->get();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - rgbDataVideo.last_change_ts).count() > 5000)
+            {
+                //LIB_DEBUG() << "Screen content not updated in last 5s, sending audio result instead";
+                rgbData = rgbDataAudio;
+            } else {
+                rgbData = rgbDataVideo;
+            }
+            break;
+        default:
+            break;
+        }
+
         sendRgbData(rgbData);
 	}
 }
@@ -120,4 +145,9 @@ std::chrono::milliseconds Sender::getSSToSentDelay()
         total += value;
     }
     return total / m_ss_to_send_times.size();
+}
+
+void Sender::setSendSource(SendSource src)
+{
+    m_sendingSource = src;
 }
