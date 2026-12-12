@@ -18,8 +18,17 @@
 
 namespace {
 using Clock = std::chrono::steady_clock;
-constexpr int kRate = 48000;     // we ask the server to resample to this
-constexpr int kChannels = 2;     // ...and to give us float32 stereo, which we downmix
+constexpr int kPreferredRate = 48000; // only a hint: PA_STREAM_FIX_RATE makes the server use the sink's own rate
+constexpr int kChannels = 2;          // float32 stereo, which we downmix
+
+// Latency we ask the server for. This is NOT only our own buffering: with
+// PA_STREAM_ADJUST_LATENCY, PulseAudio lowers the latency of the *sink we monitor*
+// to match, and PipeWire shrinks the quantum of the whole audio graph to it. 10 ms
+// made slower machines underrun, which caused gaps and crackles in everything that
+// was playing. 40 ms stays above PipeWire's default quantum (1024 @ 48 kHz = 21 ms)
+// and gives PulseAudio's ALSA sink a reasonable wakeup margin.
+// Lower = LEDs update more often; higher = safer on weak CPUs.
+constexpr int kLatencyMs = 40;
 } // namespace
 
 // Locking rules (to stay deadlock-free):
@@ -37,6 +46,7 @@ struct LinuxCapture::Impl {
     std::atomic<bool> serverInfoReady{false};
     std::atomic<bool> sinkChanged{false};
     std::atomic<bool> connected{false};
+    std::atomic<int> rate{kPreferredRate}; // actual rate of the connected stream
 
     std::mutex mtx;
     std::condition_variable cv;
@@ -97,7 +107,7 @@ struct LinuxCapture::Impl {
                 for (size_t i = 0; i < frames; ++i)
                     self->fifo.push_back(0.5f * (tmp[i * 2] + tmp[i * 2 + 1]));
                 // Keep at most ~1 s; if the consumer stalls we prefer fresh audio.
-                while (self->fifo.size() > static_cast<size_t>(kRate))
+                while (self->fifo.size() > static_cast<size_t>(self->rate.load()))
                     self->fifo.pop_front();
                 gotAny = true;
             }
@@ -127,7 +137,7 @@ struct LinuxCapture::Impl {
             ml = nullptr;
             return false;
         }
-        silence.reset(kRate);
+        silence.reset(rate);
         started = true;
         return true;
     }
@@ -223,7 +233,7 @@ struct LinuxCapture::Impl {
         // 3) Record stream on that monitor source
         pa_sample_spec ss{};
         ss.format = PA_SAMPLE_FLOAT32LE;
-        ss.rate = kRate;
+        ss.rate = kPreferredRate;
         ss.channels = kChannels;
 
         pa_buffer_attr attr{};
@@ -231,7 +241,14 @@ struct LinuxCapture::Impl {
         attr.tlength = static_cast<uint32_t>(-1);
         attr.prebuf = static_cast<uint32_t>(-1);
         attr.minreq = static_cast<uint32_t>(-1);
-        attr.fragsize = (kRate / 100) * kChannels * sizeof(float); // ~10 ms chunks
+        attr.fragsize = static_cast<uint32_t>(
+            pa_usec_to_bytes(static_cast<pa_usec_t>(kLatencyMs) * PA_USEC_PER_MSEC, &ss));
+
+        // FIX_RATE: take the monitor's native rate. Otherwise a sink running at
+        // 44.1 kHz gets resampled to 48 kHz inside the server's realtime audio
+        // thread, which is extra work in the exact place that must not be late.
+        const auto flags = static_cast<pa_stream_flags_t>(
+            PA_STREAM_ADJUST_LATENCY | PA_STREAM_DONT_MOVE | PA_STREAM_FIX_RATE);
 
         pa_threaded_mainloop_lock(ml);
         stream = pa_stream_new(ctx, "monitor", &ss, nullptr);
@@ -239,9 +256,7 @@ struct LinuxCapture::Impl {
         if (stream) {
             pa_stream_set_state_callback(stream, &Impl::onStreamState, this);
             pa_stream_set_read_callback(stream, &Impl::onStreamRead, this);
-            src = pa_stream_connect_record(
-                stream, device.c_str(), &attr,
-                static_cast<pa_stream_flags_t>(PA_STREAM_ADJUST_LATENCY | PA_STREAM_DONT_MOVE));
+            src = pa_stream_connect_record(stream, device.c_str(), &attr, flags);
         }
         pa_threaded_mainloop_unlock(ml);
         if (src < 0) {
@@ -260,7 +275,13 @@ struct LinuxCapture::Impl {
             return false;
         }
 
-        silence.reset(kRate);
+        // With FIX_RATE the server picked the rate; the analyzer re-reads it via sampleRate().
+        pa_threaded_mainloop_lock(ml);
+        if (const pa_sample_spec* actual = pa_stream_get_sample_spec(stream))
+            if (actual->rate > 0) rate = static_cast<int>(actual->rate);
+        pa_threaded_mainloop_unlock(ml);
+
+        silence.reset(rate);
         connected = true;
         return true;
     }
@@ -313,7 +334,7 @@ LinuxCapture::~LinuxCapture()
 
 bool LinuxCapture::start() { return m_impl->start(); }
 void LinuxCapture::stop() { m_impl->stop(); }
-int LinuxCapture::sampleRate() const { return kRate; }
+int LinuxCapture::sampleRate() const { return m_impl->rate.load(); }
 int LinuxCapture::read(float* out, int maxFrames, int timeoutMs)
 {
     return m_impl->read(out, maxFrames, timeoutMs);
