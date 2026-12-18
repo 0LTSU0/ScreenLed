@@ -1,5 +1,6 @@
 #include <Analyzer.h>
 #include <chrono>
+#include <cstdlib>
 #include "Log.h"
 
 void Analyzer::updateConfig(ScreenCapConfig conf)
@@ -18,6 +19,28 @@ void Analyzer::updateConfig(ScreenCapConfig conf)
 bool wasChange(const rgbAnalysisResult& current, const rgbAnalysisResult& prev)
 {
 	return current.rgb_values != prev.rgb_values;
+}
+
+bool wasChangeOverThreshold(const rgbAnalysisResult& current, const rgbAnalysisResult& prev)
+{
+	if (current.rgb_values.size() != prev.rgb_values.size())
+	{
+		return true;
+	}
+
+	int segmentsWithDiffOver1 = 0;
+	for (auto i=0; i<current.rgb_values.size(); i++)
+	{
+		auto cur = current.rgb_values.at(i);
+		auto pre = prev.rgb_values.at(i);
+		if (std::abs(cur.r - pre.r) > 1 ||
+			std::abs(cur.g - pre.g) > 1 ||
+			std::abs(cur.b - pre.b) > 1)
+		{
+			segmentsWithDiffOver1++;
+		}
+	}
+	return segmentsWithDiffOver1 < 3; // allow two segments to have change of 2
 }
 
 void Analyzer::run()
@@ -53,7 +76,12 @@ void Analyzer::run()
 				m_analysisResult.source_ss_timestamp = pixelbuffer.ss_timestamp;
 				if (wasChange(m_analysisResult, m_prevAnalysisResult))
 				{
-					m_analysisResult.last_change_ts = std::chrono::steady_clock::now();
+					// especially on linux still image sometimes has a tiny variance where one channel in one segment sometimes changes by 1.
+					// These need to be ignored here
+					if (wasChangeOverThreshold(m_analysisResult, m_prevAnalysisResult))
+					{
+						m_analysisResult.last_change_ts = std::chrono::steady_clock::now();
+					}
 				}
 				m_rgbDataMailbox->put(m_analysisResult);
 				if (m_resultCallback != nullptr)
