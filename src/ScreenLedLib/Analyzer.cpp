@@ -40,7 +40,7 @@ bool wasChangeOverThreshold(const rgbAnalysisResult& current, const rgbAnalysisR
 			segmentsWithDiffOver1++;
 		}
 	}
-	return segmentsWithDiffOver1 < 3; // allow two segments to have change of 2
+    return segmentsWithDiffOver1 > 3; // allow two segments to have change of 2
 }
 
 void Analyzer::run()
