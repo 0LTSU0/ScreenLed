@@ -25,19 +25,30 @@ void Sender::run()
         {
         case SendSource::VIDEO:
             rgbData = m_rgbDataMailbox->get();
+            m_prevFrameSendSource = SendSource::VIDEO;
             break;
         case SendSource::AUDIO:
             rgbData = m_AudioRgbDataMailbox->get();
+            m_prevFrameSendSource = SendSource::AUDIO;
             break;
         case SendSource::AUTO:
             rgbDataVideo = m_rgbDataMailbox->get();
             rgbDataAudio = m_AudioRgbDataMailbox->get();
             if (std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - rgbDataVideo.last_change_ts).count() > 5000)
             {
-                //LIB_DEBUG() << "Screen content not updated in last 5s, sending audio result instead";
                 rgbData = rgbDataAudio;
+                if (m_prevFrameSendSource == SendSource::VIDEO)
+                {
+                    LIB_DEBUG() << "Screen content not updated in last 5s, sending audio results instead";
+                }
+                m_prevFrameSendSource = SendSource::AUDIO;
             } else {
                 rgbData = rgbDataVideo;
+                if (m_prevFrameSendSource == SendSource::AUDIO)
+                {
+                    LIB_DEBUG() << "Screen content updated, sending video results";
+                }
+                m_prevFrameSendSource = SendSource::VIDEO;
             }
             break;
         default:

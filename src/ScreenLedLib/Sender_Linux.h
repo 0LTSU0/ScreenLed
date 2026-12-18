@@ -57,6 +57,7 @@ private:
 	std::vector<sockclient> m_clientSocks;
 	bool m_socksOpen = false;
     SendSource m_sendingSource = SendSource::VIDEO;
+    SendSource m_prevFrameSendSource = SendSource::VIDEO;
 	
 	// perf counter stuff
 	Times m_ss_to_send_times{};
